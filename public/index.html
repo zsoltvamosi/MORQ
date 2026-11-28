@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1720">
+  <meta name="description" content="MORQ, a two-player bidding duel.">
+  <title>MORQ</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MORQ">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="conn-banner" class="banner" hidden>Reconnecting…</div>
+
+  <main id="app">
+    <!-- Start screen -->
+    <section id="screen-name" class="screen">
+      <h1 class="logo">MORQ</h1>
+      <p class="tagline">Outbid your opponent. Both of you pay.<br>First to 5 rounds wins.</p>
+      <form id="name-form" class="card stack" autocomplete="off">
+        <label for="name-input">Your name</label>
+        <input id="name-input" type="text" maxlength="20" placeholder="Enter your name" enterkeyhint="go" required>
+        <button type="submit" class="btn primary">Enter lobby</button>
+        <p id="name-error" class="error" hidden></p>
+      </form>
+      <details class="rules card">
+        <summary>How to play</summary>
+        <ul>
+          <li>You both start with <b>100 coins</b>.</li>
+          <li>Each round you both bid in secret.</li>
+          <li>The higher bid wins the round, and <b>both players pay their bid</b>.</li>
+          <li>Equal bids: nobody pays, nobody scores.</li>
+          <li>First to <b>5</b> wins. No winner after <b>15</b> rounds: draw.</li>
+          <li>If you don't bid in time, your bid is 0.</li>
+          <li>In the lobby, challenge another player or play against a bot.</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- Lobby -->
+    <section id="screen-lobby" class="screen" hidden>
+      <header class="game-header">
+        <span class="logo small">MORQ</span>
+        <span class="muted">Hi, <b id="lobby-name"></b></span>
+        <button id="change-name-btn" class="btn link">Change name</button>
+      </header>
+
+      <div id="incoming" class="stack"></div>
+
+      <div id="outgoing" class="card outgoing" hidden>
+        <div class="spinner small" aria-hidden="true"></div>
+        <span id="outgoing-text"></span>
+        <button id="cancel-challenge-btn" class="btn ghost small">Cancel</button>
+      </div>
+
+      <h2 class="section-title">Play a bot</h2>
+      <ul id="bot-list" class="list"></ul>
+
+      <h2 class="section-title">Players online <span id="player-count" class="muted"></span></h2>
+      <ul id="player-list" class="list"></ul>
+      <p id="no-players" class="muted empty">No one else is here yet. Send the link to a friend, or play the bot.</p>
+    </section>
+
+    <!-- The game -->
+    <section id="screen-game" class="screen" hidden>
+      <header class="game-header">
+        <span class="logo small">MORQ</span>
+        <span id="round-label" class="muted"></span>
+        <button id="leave-btn" class="btn link">Leave</button>
+      </header>
+
+      <div class="players">
+        <div class="player you">
+          <div class="pname" id="you-name"></div>
+          <div class="stars" id="you-stars"></div>
+          <div class="coins"><span id="you-coins"></span> coins</div>
+          <div class="status" id="you-status"></div>
+        </div>
+        <div class="vs">vs</div>
+        <div class="player opp">
+          <div class="pname" id="opp-name"></div>
+          <div class="stars" id="opp-stars"></div>
+          <div class="coins"><span id="opp-coins"></span> coins</div>
+          <div class="status" id="opp-status"></div>
+        </div>
+      </div>
+
+      <div id="timer" class="timer" hidden><div id="timer-bar" class="timer-bar"></div><span id="timer-text"></span></div>
+
+      <form id="bid-form" class="card bid" autocomplete="off">
+        <div class="bid-row">
+          <button type="button" class="btn step" data-step="-1" aria-label="Bid one less">−</button>
+          <input id="bid-input" type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="0" aria-label="Your bid">
+          <button type="button" class="btn step" data-step="1" aria-label="Bid one more">+</button>
+        </div>
+        <input id="bid-slider" type="range" min="0" max="100" value="0" aria-label="Bid slider">
+        <div class="quick">
+          <button type="button" class="btn chip" data-quick="0">0</button>
+          <button type="button" class="btn chip" data-quick="-5">−5</button>
+          <button type="button" class="btn chip" data-quick="+5">+5</button>
+          <button type="button" class="btn chip" data-quick="half">Half</button>
+          <button type="button" class="btn chip" data-quick="all">All in</button>
+        </div>
+        <button id="bid-btn" type="submit" class="btn primary big">Place bid</button>
+      </form>
+
+      <div id="locked" class="card center locked" hidden></div>
+
+      <div id="end-panel" class="card center stack" hidden>
+        <div id="end-title" class="end-title"></div>
+        <div id="end-sub" class="muted"></div>
+        <button id="rematch-btn" class="btn primary">Rematch</button>
+        <button id="lobby-btn" class="btn ghost">Back to lobby</button>
+      </div>
+
+      <ol id="history" class="history" reversed></ol>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/game.js"></script>
+</body>
+</html>
