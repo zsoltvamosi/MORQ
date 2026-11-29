@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f1720">
+  <meta name="theme-color" content="#faf8ef">
   <meta name="description" content="MORQ, a two-player bidding duel.">
   <title>MORQ</title>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -11,6 +11,9 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MORQ">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -66,58 +69,59 @@
     </section>
 
     <!-- The game -->
-    <section id="screen-game" class="screen" hidden>
+    <section id="screen-game" class="screen game" hidden>
       <header class="game-header">
         <span class="logo small">MORQ</span>
-        <span id="round-label" class="muted"></span>
+        <span id="round-label" class="round-label"></span>
         <button id="leave-btn" class="btn link">Leave</button>
       </header>
 
+      <!-- name + stars ... coins | coins ... name + stars -->
       <div class="players">
         <div class="player you">
-          <div class="pname" id="you-name"></div>
-          <div class="stars" id="you-stars"></div>
-          <div class="coins"><span id="you-coins"></span> coins</div>
-          <div class="status" id="you-status"></div>
+          <div class="who">
+            <div class="pname" id="you-name"></div>
+            <div class="stars" id="you-stars"></div>
+          </div>
+          <div class="coins"><b id="you-coins"></b><span>coins</span></div>
         </div>
-        <div class="vs">vs</div>
         <div class="player opp">
-          <div class="pname" id="opp-name"></div>
-          <div class="stars" id="opp-stars"></div>
-          <div class="coins"><span id="opp-coins"></span> coins</div>
-          <div class="status" id="opp-status"></div>
+          <div class="coins"><b id="opp-coins"></b><span>coins</span></div>
+          <div class="who">
+            <div class="pname"><span id="opp-name"></span><span id="opp-bot" class="bot-tag" hidden>BOT</span></div>
+            <div class="stars" id="opp-stars"></div>
+          </div>
         </div>
       </div>
 
-      <div id="timer" class="timer" hidden><div id="timer-bar" class="timer-bar"></div><span id="timer-text"></span></div>
+      <div id="timer" class="timer"><div class="timer-track"><div id="timer-bar" class="timer-bar"></div></div><span id="timer-text"></span></div>
 
-      <form id="bid-form" class="card bid" autocomplete="off">
-        <div class="bid-row">
-          <button type="button" class="btn step" data-step="-1" aria-label="Bid one less">−</button>
+      <!-- The rounds: the main area -->
+      <div class="rounds-head" aria-hidden="true"><span>#</span><span>You</span><span id="opp-col"></span><span></span></div>
+      <ol id="history" class="history"></ol>
+
+      <!-- Bottom bar: bid controls, "waiting" line, or end of game -->
+      <div class="bottom">
+        <form id="bid-form" class="bid" autocomplete="off">
+          <button type="button" class="btn step" data-step="-5" aria-label="Bid 5 less">−5</button>
+          <button type="button" class="btn step" data-step="-1" aria-label="Bid 1 less">−1</button>
           <input id="bid-input" type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="0" aria-label="Your bid">
-          <button type="button" class="btn step" data-step="1" aria-label="Bid one more">+</button>
-        </div>
-        <input id="bid-slider" type="range" min="0" max="100" value="0" aria-label="Bid slider">
-        <div class="quick">
-          <button type="button" class="btn chip" data-quick="0">0</button>
-          <button type="button" class="btn chip" data-quick="-5">−5</button>
-          <button type="button" class="btn chip" data-quick="+5">+5</button>
-          <button type="button" class="btn chip" data-quick="half">Half</button>
-          <button type="button" class="btn chip" data-quick="all">All in</button>
-        </div>
-        <button id="bid-btn" type="submit" class="btn primary big">Place bid</button>
-      </form>
+          <button type="button" class="btn step" data-step="1" aria-label="Bid 1 more">+1</button>
+          <button type="button" class="btn step" data-step="5" aria-label="Bid 5 more">+5</button>
+          <button id="bid-btn" type="submit" class="btn primary bid-btn">Bid</button>
+        </form>
 
-      <div id="locked" class="card center locked" hidden></div>
+        <div id="locked" class="locked" hidden></div>
 
-      <div id="end-panel" class="card center stack" hidden>
-        <div id="end-title" class="end-title"></div>
-        <div id="end-sub" class="muted"></div>
-        <button id="rematch-btn" class="btn primary">Rematch</button>
-        <button id="lobby-btn" class="btn ghost">Back to lobby</button>
+        <div id="end-panel" class="end" hidden>
+          <div id="end-title" class="end-title"></div>
+          <div id="end-sub" class="end-sub"></div>
+          <div class="end-actions">
+            <button id="lobby-btn" class="btn ghost">Back to lobby</button>
+            <button id="rematch-btn" class="btn primary">Rematch</button>
+          </div>
+        </div>
       </div>
-
-      <ol id="history" class="history" reversed></ol>
     </section>
   </main>
 

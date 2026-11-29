@@ -1,7 +1,7 @@
 // MORQ service worker: makes the site installable and lets the page open
 // without a connection (it then shows "Reconnecting…").
 // Network first, so players always get the newest version when online.
-const CACHE = 'morq-v1';
+const CACHE = 'morq-v3';
 const SHELL = ['/', '/index.html', '/styles.css', '/game.js', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {

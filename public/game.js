@@ -162,7 +162,9 @@ function renderLobby() {
   for (const b of state.bots) {
     const li = el('li', 'row');
     const info = el('div', 'info');
-    info.append(el('div', 'row-name', `🤖 ${b.name}`), el('div', 'row-sub muted', b.description));
+    const nameLine = el('div', 'row-name', b.name);
+    nameLine.append(el('span', 'bot-tag', 'BOT'));
+    info.append(nameLine, el('div', 'row-sub muted', b.description));
     li.append(info, button('Play', 'primary small', () => send('playBot', { id: b.id })));
     botList.append(li);
   }
@@ -202,8 +204,11 @@ function stars(score, of) {
   return '★'.repeat(Math.min(score, of)) + '☆'.repeat(Math.max(0, of - score));
 }
 
+const finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+
 function render() {
   if (!state) return;
+  document.body.classList.toggle('in-game', state.phase === 'match');
   if (state.phase === 'idle') return showNameScreen();
   if (state.phase === 'lobby') {
     lastRoundSeen = -1;
@@ -214,41 +219,43 @@ function render() {
   const { you, opponent, rules, status } = state;
   const playing = status === 'playing';
 
-  $('round-label').textContent = playing
-    ? `Round ${Math.min(state.round + 1, rules.maxRounds)} / ${rules.maxRounds}`
-    : `${state.round} rounds played`;
+  $('round-label').innerHTML = '';
+  if (playing) {
+    $('round-label').append('Round ', el('b', '', String(Math.min(state.round + 1, rules.maxRounds))),
+      ` of ${rules.maxRounds} · first to ${rules.winScore}`);
+  } else {
+    $('round-label').textContent = `Game over after ${state.round} rounds`;
+  }
 
+  // Player strip
   $('you-name').textContent = `${you.name} (you)`;
-  $('opp-name').textContent = opponent.isBot ? `🤖 ${opponent.name}` : opponent.name;
+  $('opp-name').textContent = opponent.name;
+  $('opp-bot').hidden = !opponent.isBot;
   $('you-stars').textContent = stars(you.score, rules.winScore);
   $('opp-stars').textContent = stars(opponent.score, rules.winScore);
   $('you-coins').textContent = you.coins;
   $('opp-coins').textContent = opponent.coins;
+  $('opp-col').textContent = opponent.name;
 
-  $('you-status').textContent = playing ? (you.hasBid ? 'Bid locked' : 'Your move') : '';
-  let oppStatus = '';
-  if (opponent.left) oppStatus = 'Left the game';
-  else if (!opponent.connected) oppStatus = 'Reconnecting…';
-  else if (playing) oppStatus = opponent.hasBid ? 'Bid locked ✓' : 'Thinking…';
-  $('opp-status').textContent = oppStatus;
-  $('opp-status').classList.toggle('warn', Boolean(opponent.left || !opponent.connected));
-
-  // Bid controls
+  // Bottom bar: bid controls / waiting line / end panel
   const canBid = playing && !you.hasBid;
   $('bid-form').hidden = !canBid;
   $('locked').hidden = !(playing && you.hasBid);
   if (playing && you.hasBid) {
-    $('locked').textContent = opponent.hasBid
-      ? `You bid ${you.bid}.`
-      : `You bid ${you.bid}. Waiting for ${opponent.name}…`;
+    $('locked').textContent = '';
+    $('locked').append('You bid ', el('b', '', String(you.bid)), `. Waiting for ${opponent.name}…`);
   }
-  $('bid-slider').max = you.coins;
   $('bid-input').max = you.coins;
   if (state.round !== lastRoundSeen) {
     // New round: keep the last bid if still affordable.
+    const isNewRound = lastRoundSeen !== -1 && state.round > lastRoundSeen;
     setBid(Math.min(readBid(), you.coins));
-    if (lastRoundSeen !== -1 && state.round > lastRoundSeen) flashLatestRound();
     lastRoundSeen = state.round;
+    renderHistory(isNewRound);
+    if (isNewRound) roundFeedback();
+    if (canBid && finePointer) $('bid-input').focus();
+  } else {
+    renderHistory(false);
   }
   if (readBid() > you.coins) setBid(you.coins);
 
@@ -259,7 +266,6 @@ function render() {
   tick();
 
   renderEnd();
-  renderHistory();
 }
 
 function renderEnd() {
@@ -269,53 +275,68 @@ function renderEnd() {
   if (!finished) return;
 
   let title = 'Draw';
-  if (winner === 'you') title = 'You win! 🎉';
+  if (winner === 'you') title = 'You win!';
   if (winner === 'opponent') title = `${opponent.name} wins`;
   $('end-title').textContent = title;
 
   let sub = '';
   if (endReason === 'forfeit') sub = winner === 'you' ? `${opponent.name} left the game.` : 'You left the game.';
-  else if (endReason === 'rounds') sub = 'No one reached 5 stars in 15 rounds.';
+  else if (endReason === 'rounds') sub = `No one reached ${state.rules.winScore} stars in ${state.rules.maxRounds} rounds.`;
   if (opponent.left) sub = `${opponent.name} has left the game.`;
   else if (opponent.isBot) { /* bots always accept, no need to say so */ }
   else if (rematch.opponent && !rematch.you) sub = `${opponent.name} wants a rematch!`;
   else if (rematch.you) sub = `Waiting for ${opponent.name} to accept…`;
   $('end-sub').textContent = sub;
+  $('end-sub').hidden = !sub;
 
   $('rematch-btn').hidden = opponent.left;
   $('rematch-btn').disabled = rematch.you;
   $('rematch-btn').textContent = rematch.opponent && !rematch.you && !opponent.isBot ? 'Accept rematch' : 'Rematch';
 }
 
-function renderHistory() {
+/** One row per round, oldest at the top, plus a dashed row for the round being played. */
+function renderHistory(animateLast) {
   const list = $('history');
   list.replaceChildren();
-  for (const h of [...state.history].reverse()) {
-    const li = document.createElement('li');
-    li.className = `round ${h.winner || 'tie'}`;
+  const { you, opponent, status } = state;
+
+  state.history.forEach((h, i) => {
+    const kind = h.winner || 'tie';
+    const li = el('li', `round ${kind}`);
+    if (animateLast && i === state.history.length - 1) li.classList.add('fresh');
     const label = h.winner === 'you' ? 'Won' : h.winner === 'opponent' ? 'Lost' : 'Tie';
-    li.innerHTML = '<span class="r"></span><span class="b you"></span><span class="b opp"></span><span class="res"></span>';
-    li.querySelector('.r').textContent = `R${h.round}`;
-    li.querySelector('.you').textContent = h.yourBid;
-    li.querySelector('.opp').textContent = h.opponentBid;
-    li.querySelector('.res').textContent = label;
-    list.appendChild(li);
+    li.append(
+      el('span', 'r', `R${h.round}`),
+      el('span', `b${h.winner === 'you' || kind === 'tie' ? ' tile' : ''}`, String(h.yourBid)),
+      el('span', `b${h.winner === 'opponent' || kind === 'tie' ? ' tile' : ''}`, String(h.opponentBid)),
+      el('span', 'res', label),
+    );
+    li.setAttribute('aria-label', `Round ${h.round}: you ${h.yourBid}, ${opponent.name} ${h.opponentBid}, ${label}`);
+    list.append(li);
+  });
+
+  if (status === 'playing') {
+    const li = el('li', 'round current');
+    let oppText = opponent.hasBid ? 'ready ✓' : 'thinking…';
+    let oppClass = opponent.hasBid ? 'ready' : 'wait';
+    if (opponent.left) { oppText = 'left'; oppClass = 'away'; }
+    else if (!opponent.connected) { oppText = 'reconnecting…'; oppClass = 'away'; }
+    li.append(
+      el('span', 'r', `R${state.round + 1}`),
+      you.hasBid ? el('span', 'b', String(you.bid)) : el('span', 'b wait', 'your bid…'),
+      el('span', `b ${oppClass}`, oppText),
+      el('span', 'res', ''),
+    );
+    list.append(li);
   }
-  if (state.history.length) {
-    const head = document.createElement('li');
-    head.className = 'round head';
-    head.innerHTML = '<span class="r">#</span><span class="b">You</span><span class="b"></span><span class="res"></span>';
-    head.children[2].textContent = state.opponent.name;
-    list.prepend(head);
-  }
+
+  // Keep the newest round in view.
+  list.scrollTop = list.scrollHeight;
 }
 
-function flashLatestRound() {
+function roundFeedback() {
   const last = state.history[state.history.length - 1];
-  if (!last) return;
-  const what = last.winner === 'you' ? 'You won the round' : last.winner === 'opponent' ? `${state.opponent.name} won the round` : 'Tie';
-  toast(`${what}: ${last.yourBid} vs ${last.opponentBid}`);
-  if (navigator.vibrate && last.winner) navigator.vibrate(last.winner === 'you' ? 40 : [30, 60, 30]);
+  if (last && navigator.vibrate && last.winner) navigator.vibrate(last.winner === 'you' ? 40 : [30, 60, 30]);
 }
 
 // ---------- timer ----------
@@ -343,28 +364,14 @@ function readBid() {
 
 function setBid(n) {
   const max = state && state.you ? state.you.coins : 100;
-  const v = Math.max(0, Math.min(max, Math.round(n)));
-  $('bid-input').value = v;
-  $('bid-slider').value = v;
+  $('bid-input').value = Math.max(0, Math.min(max, Math.round(n)));
 }
 
-$('bid-input').addEventListener('input', () => { $('bid-slider').value = readBid(); });
 $('bid-input').addEventListener('change', () => setBid(readBid()));
 $('bid-input').addEventListener('focus', (e) => e.target.select());
-$('bid-slider').addEventListener('input', (e) => setBid(Number(e.target.value)));
 
 for (const b of document.querySelectorAll('[data-step]')) {
   b.addEventListener('click', () => setBid(readBid() + Number(b.dataset.step)));
-}
-for (const b of document.querySelectorAll('[data-quick]')) {
-  b.addEventListener('click', () => {
-    const q = b.dataset.quick;
-    const coins = state.you.coins;
-    if (q === 'all') setBid(coins);
-    else if (q === 'half') setBid(Math.floor(coins / 2));
-    else if (q.startsWith('+') || q.startsWith('-')) setBid(readBid() + Number(q));
-    else setBid(Number(q));
-  });
 }
 
 $('bid-form').addEventListener('submit', (e) => {
