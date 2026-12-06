@@ -103,12 +103,12 @@
       <!-- Bottom bar: bid controls, "waiting" line, or end of game -->
       <div class="bottom">
         <form id="bid-form" class="bid" autocomplete="off">
-          <button type="button" class="btn step" data-step="-5" aria-label="Bid 5 less">−5</button>
-          <button type="button" class="btn step" data-step="-1" aria-label="Bid 1 less">−1</button>
+          <button type="button" class="btn step" data-step="-5" aria-label="Bid 5 less"><svg width="16" height="24" viewBox="0 0 16 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.6 3 L2.4 12 L7.6 21"/><path d="M13.6 3 L8.4 12 L13.6 21"/></svg><span class="step-num">5</span></button>
+          <button type="button" class="btn step" data-step="-1" aria-label="Bid 1 less"><svg width="10" height="24" viewBox="0 0 10 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.6 3 L2.4 12 L7.6 21"/></svg><span class="step-num">1</span></button>
+          <button type="button" class="btn step" data-step="1" aria-label="Bid 1 more"><span class="step-num">1</span><svg width="10" height="24" viewBox="0 0 10 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 3 L7.6 12 L2.4 21"/></svg></button>
+          <button type="button" class="btn step" data-step="5" aria-label="Bid 5 more"><span class="step-num">5</span><svg width="16" height="24" viewBox="0 0 16 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 3 L7.6 12 L2.4 21"/><path d="M8.4 3 L13.6 12 L8.4 21"/></svg></button>
           <input id="bid-input" type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="0" aria-label="Your bid">
-          <button type="button" class="btn step" data-step="1" aria-label="Bid 1 more">+1</button>
-          <button type="button" class="btn step" data-step="5" aria-label="Bid 5 more">+5</button>
-          <button id="bid-btn" type="submit" class="btn primary bid-btn">Bid</button>
+          <button id="bid-btn" type="submit" class="btn primary bid-btn">BID</button>
         </form>
 
         <div id="locked" class="locked" hidden></div>
